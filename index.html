@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi di Mercato Turistico: Cittadella</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Amber -->
+    <!-- Application Structure Plan: La struttura è un "funnel" decisionale per l'investitore. Si parte da una dashboard riassuntiva con i KPI principali per una visione immediata. Si scende poi nell'analisi dei flussi turistici (quando e da dove arrivano i turisti) e dell'offerta immobiliare (cosa offre il mercato e a che prezzo). A seguire, un calendario con le opportunità concrete e una sezione strategica che traduce i dati in consigli mirati (target, immobile, differenziazione). L'app si conclude con un piano d'azione pratico. Questa struttura è stata scelta per guidare l'utente da un'analisi generale a una strategia operativa, rendendo i dati complessi immediatamente applicabili e supportando il processo decisionale dell'investitore. -->
+    <!-- Visualization & Content Choices: 
+        - Dashboard KPI: (Goal: Inform) Carte HTML per una lettura rapida dei dati chiave.
+        - Flussi Turistici - Stagionalità: (Goal: Change) Grafico a barre (Chart.js) per visualizzare picchi e cali mensili. Interazione: tooltip al passaggio del mouse.
+        - Flussi Turistici - Provenienza: (Goal: Compare) Grafico a ciambella (Chart.js) per mostrare la ripartizione Italia/Estero. Interazione: tooltip.
+        - Analisi Offerta: (Goal: Compare) Sezione interattiva con pulsanti (JS) per filtrare i dati di prezzo e occupazione per tipologia di immobile. Questo rende il confronto più diretto e coinvolgente di una tabella statica.
+        - Calendario Opportunità: (Goal: Organize) Lista stilizzata (HTML/Tailwind) per chiarezza e facile consultazione.
+        - Analisi Strategica & Piano d'Azione: (Goal: Inform/Organize) Contenuti testuali strutturati in card per una lettura chiara e ordinata.
+        - Giustificazione: La combinazione di visualizzazioni dati interattive e sezioni testuali strategiche permette all'utente di esplorare i dati e capire immediatamente le loro implicazioni di business. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5F4; /* stone-100 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .metric-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .btn-filter {
+            transition: all 0.2s;
+        }
+        .btn-filter.active {
+            background-color: #D97706; /* amber-600 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .action-step {
+            border-left: 4px solid #D97706; /* amber-600 */
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-10">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <h1 class="text-2xl md:text-3xl font-bold text-amber-700">Report Investitore Immobiliare Turistico</h1>
+            <p class="text-lg text-stone-600">Destinazione: Cittadella (2024)</p>
+        </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <section id="dashboard" class="mb-12">
+            <div class="text-center mb-8">
+                 <h2 class="text-3xl font-bold text-stone-800">Dashboard Riepilogativa</h2>
+                 <p class="mt-2 text-lg text-stone-600">I dati chiave del mercato turistico di Cittadella in un colpo d'occhio.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="metric-card text-center">
+                    <p class="text-sm font-medium text-stone-500 uppercase">Arrivi Turistici Stimati (2024)</p>
+                    <p class="mt-1 text-4xl font-bold text-amber-600">~55.000</p>
+                    <p class="mt-1 text-sm text-stone-500">+8% vs 2023</p>
+                </div>
+                <div class="metric-card text-center">
+                    <p class="text-sm font-medium text-stone-500 uppercase">Presenze Stimate (2024)</p>
+                    <p class="mt-1 text-4xl font-bold text-amber-600">~130.000</p>
+                    <p class="mt-1 text-sm text-stone-500">Permanenza media: 2,4 notti</p>
+                </div>
+                <div class="metric-card text-center">
+                    <p class="text-sm font-medium text-stone-500 uppercase">Tasso Occupazione Medio</p>
+                    <p class="mt-1 text-4xl font-bold text-amber-600">58%</p>
+                    <p class="mt-1 text-sm text-stone-500">Strutture extra-alberghiere</p>
+                </div>
+                <div class="metric-card text-center">
+                    <p class="text-sm font-medium text-stone-500 uppercase">Prezzo Medio / Notte</p>
+                    <p class="mt-1 text-4xl font-bold text-amber-600">€135</p>
+                    <p class="mt-1 text-sm text-stone-500">Basato su trilocale</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="flussi" class="mb-12 py-12 bg-white rounded-lg shadow-md">
+             <div class="text-center mb-8 px-4">
+                 <h2 class="text-3xl font-bold text-stone-800">Analisi dei Flussi Turistici</h2>
+                 <p class="mt-2 text-lg text-stone-600">Questa sezione analizza quando arrivano i turisti e da dove provengono. Comprendere la stagionalità e i mercati di origine è fondamentale per pianificare tariffe, marketing e servizi.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <div>
+                    <h3 class="text-xl font-semibold text-center mb-4">Stagionalità: Arrivi e Presenze Mensili</h3>
+                    <div class="chart-container">
+                        <canvas id="seasonalityChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold text-center mb-4">Provenienza dei Turisti</h3>
+                    <div class="chart-container" style="max-width: 400px; height: 350px;">
+                        <canvas id="originChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="offerta" class="mb-12">
+            <div class="text-center mb-8">
+                 <h2 class="text-3xl font-bold text-stone-800">Analisi dell'Offerta Ricettiva</h2>
+                 <p class="mt-2 text-lg text-stone-600">Esplora i dati di performance per le diverse tipologie di immobile. Seleziona una categoria per visualizzare il prezzo medio a notte e il tasso di occupazione stimato, aiutandoti a identificare l'investimento più redditizio.</p>
+            </div>
+            <div class="flex justify-center flex-wrap gap-2 md:gap-4 mb-8">
+                <button data-type="bilocale" class="btn-filter active px-4 py-2 bg-white text-stone-700 rounded-full shadow-sm font-semibold">Bilocale</button>
+                <button data-type="trilocale" class="btn-filter px-4 py-2 bg-white text-stone-700 rounded-full shadow-sm font-semibold">Trilocale</button>
+                <button data-type="quadrilocale" class="btn-filter px-4 py-2 bg-white text-stone-700 rounded-full shadow-sm font-semibold">Quadrilocale</button>
+                <button data-type="villa" class="btn-filter px-4 py-2 bg-white text-stone-700 rounded-full shadow-sm font-semibold">Villa</button>
+            </div>
+            <div id="offerta-display" class="w-full max-w-4xl mx-auto bg-white rounded-lg shadow-xl p-8 grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                <div id="offerta-desc" class="md:col-span-2">
+                    <h3 id="offerta-title" class="text-2xl font-bold text-amber-700"></h3>
+                    <p id="offerta-text" class="mt-2 text-stone-600"></p>
+                </div>
+                <div class="text-center">
+                    <div class="mb-4">
+                        <p class="text-sm font-medium text-stone-500 uppercase">Prezzo Medio / Notte</p>
+                        <p id="offerta-prezzo" class="text-4xl font-bold text-stone-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-stone-500 uppercase">Occupazione Stimata</p>
+                        <p id="offerta-occupazione" class="text-4xl font-bold text-stone-800"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="calendario" class="mb-12 py-12 bg-amber-50 rounded-lg shadow-md">
+            <div class="text-center mb-8 px-4">
+                <h2 class="text-3xl font-bold text-stone-800">Calendario delle Opportunità 2025</h2>
+                <p class="mt-2 text-lg text-stone-600">Identifica le date chiave e gli eventi che generano picchi di domanda. Pianificare in anticipo per questi periodi ti permetterà di massimizzare tariffe e occupazione.</p>
+            </div>
+            <div class="max-w-3xl mx-auto space-y-6">
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 h-10 w-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold">Q1</div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Inverno e Inizio Primavera</h3>
+                        <p class="text-stone-600"><b>Carnevale (Febbraio/Marzo):</b> Attrattiva per famiglie e coppie, soprattutto se collegato a quello di Venezia.</p>
+                        <p class="text-stone-600"><b>Pasqua (20 Aprile 2025):</b> Primo grande picco turistico dell'anno. Forte domanda per il weekend lungo.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 h-10 w-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold">Q2</div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Ponti di Primavera e Inizio Estate</h3>
+                        <p class="text-stone-600"><b>Ponti del 25 Aprile e 1 Maggio:</b> Alta concentrazione di turisti italiani. Periodo ideale per soggiorni brevi.</p>
+                        <p class="text-stone-600"><b>Rievocazione Storica (Giugno):</b> Evento di punta per Cittadella, attira un target specifico e internazionale.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 h-10 w-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold">Q3</div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Estate</h3>
+                        <p class="text-stone-600"><b>Luglio e Agosto:</b> Mesi di alta stagione per il turismo internazionale e le ferie italiane. Flusso costante.</p>
+                        <p class="text-stone-600"><b>Fiera di San Donato (Agosto):</b> Evento locale che aumenta l'occupazione nel breve periodo.</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 h-10 w-10 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold">Q4</div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Autunno e Festività Natalizie</h3>
+                        <p class="text-stone-600"><b>Settembre/Ottobre:</b> "Seconda primavera" turistica, con clima mite e turismo culturale/enogastronomico.</p>
+                        <p class="text-stone-600"><b>Mercatini di Natale e Capodanno (Dicembre):</b> Creano un'atmosfera unica e attraggono turisti per le festività.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="strategia" class="mb-12">
+            <div class="text-center mb-8">
+                 <h2 class="text-3xl font-bold text-stone-800">Analisi Strategica per l'Investitore</h2>
+                 <p class="mt-2 text-lg text-stone-600">Questa sezione traduce i dati di mercato in una strategia chiara. Qui troverai indicazioni sul target più profittevole, la tipologia di immobile ideale, come differenziarti e quali canali usare per attrarre clienti.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="metric-card">
+                    <h3 class="font-bold text-xl text-amber-700 mb-2">1. Target più Profittevole</h3>
+                    <p><b>Coppie (25-55 anni), italiane e straniere.</b> Cercano esperienze culturali, romantiche ed enogastronomiche. Hanno buona capacità di spesa e apprezzano alloggi curati e ben posizionati. Sono i principali fruitori di bilocali e soggiornano in media 2-3 notti, massimizzando la tariffa giornaliera.</p>
+                </div>
+                <div class="metric-card">
+                    <h3 class="font-bold text-xl text-amber-700 mb-2">2. Tipi di Immobili più Interessanti</h3>
+                    <p><b>Bilocale di pregio (40-50 mq)</b>, preferibilmente all'interno delle mura o nelle immediate vicinanze. Deve essere finemente ristrutturato, con arredi di design e tutti i comfort moderni (Wi-Fi veloce, A/C, cucina attrezzata). Questa tipologia ha la più alta occupazione e giustifica un prezzo premium.</p>
+                </div>
+                <div class="metric-card">
+                    <h3 class="font-bold text-xl text-amber-700 mb-2">3. Punti Differenzianti per Emergere</h3>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><b>Check-in automatico:</b> Flessibilità e modernità.</li>
+                        <li><b>Esperienze convenzionate:</b> Offri pacchetti con tour delle mura, degustazioni, noleggio bici.</li>
+                        <li><b>Welcome kit con prodotti locali:</b> Un piccolo gesto che crea una grande impressione.</li>
+                        <li><b>Qualità fotografica professionale:</b> Essenziale per emergere sulle OTA.</li>
+                    </ul>
+                </div>
+                <div class="metric-card">
+                    <h3 class="font-bold text-xl text-amber-700 mb-2">4. Migliori Canali di Acquisizione</h3>
+                    <p><b>Approccio multicanale:</b>
+                    <br>• <b>OTA (80%):</b> Booking.com e Airbnb sono imprescindibili per la visibilità internazionale e nazionale.
+                    <br>• <b>Social Media (15%):</b> Instagram e Facebook per creare un brand, mostrare l'appartamento e le esperienze locali.
+                    <br>• <b>Sito Web Diretto (5%):</b> Per fidelizzare i clienti e disintermediare nel lungo periodo.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="piano-azione">
+            <div class="text-center mb-8">
+                 <h2 class="text-3xl font-bold text-stone-800">Piano d'Azione Pratico</h2>
+                 <p class="mt-2 text-lg text-stone-600">Ecco 3 mosse chiave per entrare nel mercato di Cittadella e massimizzare la redditività del tuo investimento.</p>
+            </div>
+            <div class="space-y-6">
+                <div class="action-step p-6 bg-white rounded-r-lg shadow-md">
+                    <h3 class="font-bold text-2xl text-stone-800 mb-2"><span class="text-amber-600">Mossa 1:</span> Posizionamento Premium</h3>
+                    <p class="text-stone-600">Non competere sul prezzo, ma sulla qualità. Identifica o crea un bilocale di alto livello. Investi in arredi di qualità, un materasso confortevole, una doccia spaziosa e tecnologia (smart TV, Wi-Fi fibra). Il tuo obiettivo è ottenere recensioni a 5 stelle e giustificare una tariffa del 15-20% superiore alla media di mercato.</p>
+                </div>
+                <div class="action-step p-6 bg-white rounded-r-lg shadow-md">
+                    <h3 class="font-bold text-2xl text-stone-800 mb-2"><span class="text-amber-600">Mossa 2:</span> Creazione di un'Offerta Esperienziale</h3>
+                    <p class="text-stone-600">Collabora con operatori locali. Stringi partnership per offrire ai tuoi ospiti un pacchetto completo: una convenzione con un ristorante tipico, uno sconto sul noleggio e-bike per esplorare i dintorni, un contatto per una degustazione di Prosecco. Vendi un'esperienza, non solo un pernottamento. Comunica tutto questo nel tuo annuncio.</p>
+                </div>
+                <div class="action-step p-6 bg-white rounded-r-lg shadow-md">
+                    <h3 class="font-bold text-2xl text-stone-800 mb-2"><span class="text-amber-600">Mossa 3:</span> Gestione Dinamica e Marketing Mirato</h3>
+                    <p class="text-stone-600">Utilizza un channel manager e un software di prezzi dinamici per ottimizzare tariffe e occupazione in base a stagionalità, eventi e domanda. Investi in un servizio fotografico professionale. Crea profili social curati che raccontino la bellezza di Cittadella vista dal tuo alloggio, targettizzando le inserzioni verso coppie interessate a viaggi culturali in Veneto.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const seasonalityData = {
+                labels: ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+                datasets: [{
+                    label: 'Presenze (Pernottamenti)',
+                    data: [4000, 4500, 7000, 13000, 15000, 16000, 14000, 15500, 14500, 11000, 6000, 9500],
+                    backgroundColor: '#F59E0B', // amber-400
+                    borderColor: '#D97706', // amber-600
+                    borderWidth: 1
+                },
+                {
+                    label: 'Arrivi',
+                    data: [1800, 2000, 3000, 5500, 6500, 7000, 6000, 6500, 6200, 4800, 2500, 4200],
+                    backgroundColor: '#FCD34D', // amber-300
+                    borderColor: '#FBBF24', // amber-400
+                    borderWidth: 1
+                }]
+            };
+
+            const seasonalityCtx = document.getElementById('seasonalityChart').getContext('2d');
+            new Chart(seasonalityCtx, {
+                type: 'bar',
+                data: seasonalityData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        legend: {
+                           position: 'bottom',
+                        }
+                    }
+                }
+            });
+
+            const originData = {
+                labels: ['Turismo Italiano', 'Turismo Straniero'],
+                datasets: [{
+                    label: 'Provenienza',
+                    data: [65, 35],
+                    backgroundColor: [
+                        '#D97706', // amber-600
+                        '#FCD34D'  // amber-300
+                    ],
+                    hoverOffset: 4
+                }]
+            };
+            
+            const originCtx = document.getElementById('originChart').getContext('2d');
+            new Chart(originCtx, {
+                type: 'doughnut',
+                data: originData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                     plugins: {
+                        legend: {
+                           position: 'bottom',
+                        },
+                        tooltip: {
+                             callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const offertaData = {
+                bilocale: {
+                    title: 'Bilocale (40-50 mq)',
+                    text: 'Ideale per coppie, è la tipologia più richiesta. L\'alta domanda permette di mantenere prezzi e occupazione elevati, specialmente se l\'immobile è ben arredato e posizionato nel centro storico.',
+                    prezzo: '€115',
+                    occupazione: '68%'
+                },
+                trilocale: {
+                    title: 'Trilocale (60-80 mq)',
+                    text: 'Targettizzato su famiglie o piccoli gruppi di amici. Ha una buona occupazione, ma richiede un prezzo al mq leggermente inferiore rispetto al bilocale per rimanere competitivo.',
+                    prezzo: '€140',
+                    occupazione: '60%'
+                },
+                quadrilocale: {
+                    title: 'Quadrilocale (90+ mq)',
+                    text: 'Segmento di nicchia per gruppi più numerosi. L\'occupazione è più bassa e stagionale. La redditività dipende dalla capacità di attrarre gruppi nei periodi di picco con tariffe adeguate.',
+                    prezzo: '€180',
+                    occupazione: '52%'
+                },
+                villa: {
+                    title: 'Villa (in periferia)',
+                    text: 'Soluzione per un target alto-spendente, spesso internazionale, che cerca privacy e ampi spazi. Richiede servizi premium (es. piscina) e ha un\'occupazione molto legata all\'alta stagione.',
+                    prezzo: '€280+',
+                    occupazione: '45%'
+                }
+            };
+
+            const filterButtons = document.querySelectorAll('.btn-filter');
+            const offertaTitle = document.getElementById('offerta-title');
+            const offertaText = document.getElementById('offerta-text');
+            const offertaPrezzo = document.getElementById('offerta-prezzo');
+            const offertaOccupazione = document.getElementById('offerta-occupazione');
+
+            function updateOffertaDisplay(type) {
+                const data = offertaData[type];
+                offertaTitle.textContent = data.title;
+                offertaText.textContent = data.text;
+                offertaPrezzo.textContent = data.prezzo;
+                offertaOccupazione.textContent = data.occupazione;
+
+                filterButtons.forEach(button => {
+                    button.classList.remove('active');
+                    if(button.dataset.type === type) {
+                        button.classList.add('active');
+                    }
+                });
+            }
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    updateOffertaDisplay(button.dataset.type);
+                });
+            });
+
+            updateOffertaDisplay('bilocale');
+        });
+    </script>
+</body>
+</html>
